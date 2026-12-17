@@ -248,6 +248,19 @@ static int count_running(void) {
     return n;
 }
 
+/* keep only ASCII (replace non-ASCII UTF-8 sequences with '?') for Montserrat-only labels */
+static void ascii_fold(char *dst, size_t n, const char *src) {
+    size_t o = 0;
+    if (!n) return;
+    for (const unsigned char *p = (const unsigned char *)(src ? src : ""); *p && o + 1 < n; p++) {
+        if (*p < 0x80) { dst[o++] = (char)*p; continue; }
+        if ((*p & 0xC0) == 0x80) continue;          /* continuation byte */
+        if (o + 1 < n) dst[o++] = '?';
+        while ((p[1] & 0xC0) == 0x80) p++;          /* skip the rest of this codepoint */
+    }
+    dst[o] = 0;
+}
+
 static const char *host_short(void) {
     const char *h = api_is_demo() ? "demo" : (net_host_url()[0] ? net_host_url() : "未配置");
     const char *p = strstr(h, "://");
@@ -266,7 +279,7 @@ static void build_top(void) {
     str_copy(hb, sizeof hb, host_short());
     char *slash = strchr(hb, '/');
     if (slash) *slash = 0;
-    mklbl(g_scr, 56, 3, 108, M10, C_DIM, hb);
+    mklbl(g_scr, 56, 1, 108, T12, C_DIM, hb);
 
     const char *stxt;
     uint32_t scol;
@@ -279,7 +292,7 @@ static void build_top(void) {
     } else {
         stxt = "● OFFLINE"; scol = C_RED;
     }
-    mkright(g_scr, 168, 3, 68, M10, scol, stxt);
+    mkright(g_scr, 168, 1, 68, T12, scol, stxt);
 }
 
 static void build_bottom(void) {
@@ -580,8 +593,11 @@ static void build_detail(lv_obj_t *p) {
                 int fi = n - 1 - (g_feed_scroll + r);
                 if (fi < 0) break;
                 feed_t *f = &g_st.feed[fi];
+                char mw[20], mk[20];
+                ascii_fold(mw, sizeof mw, f->worker);
+                ascii_fold(mk, sizeof mk, f->kind);
                 char l1[64];
-                snprintf(l1, sizeof l1, "%s · %s · %s", f->time, f->worker, f->kind);
+                snprintf(l1, sizeof l1, "%s • %s • %s", f->time, mw, mk);
                 int y = 49 + r * 22;
                 mklbl(p, 4, y, 232, M10, C_DIM, l1);
                 mklbl(p, 4, y + 11, 232, T12, f->is_error ? C_RED : C_TEXT, f->summary);
@@ -661,10 +677,10 @@ static void build_appr(lv_obj_t *p) {
 
     lv_obj_t *cb = mkbox2(p, 4, 50, 232, 32, C_CMD, 4, C_LINE, 1);
     lv_obj_t *cl = lv_label_create(cb);
-    lv_obj_set_style_text_font(cl, M10, 0);
+    lv_obj_set_style_text_font(cl, T12, 0);
     lv_obj_set_style_text_color(cl, lv_color_hex(C_TEXT), 0);
-    lv_obj_set_pos(cl, 5, 3);
-    lv_obj_set_size(cl, 220, 26);
+    lv_obj_set_pos(cl, 4, 1);
+    lv_obj_set_size(cl, 224, 30);
     lv_label_set_long_mode(cl, LV_LABEL_LONG_WRAP);
     lv_label_set_text(cl, q->command[0] ? q->command : "(empty command)");
 
