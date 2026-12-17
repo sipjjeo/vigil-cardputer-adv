@@ -86,6 +86,39 @@ English:
 ⚠️ Notes: if a panel batch is rotated/mirrored, flip LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y at the top of main.c and rebuild. Full interaction needs your ARTEX host and network.
 ```
 
+## Description（英文完整版，含版本说明 — 直接粘贴）
+
+```
+🛡️👁️ VIGIL — ARTEX Pocket Command Console for Cardputer ADV
+
+🚨 AI about to touch your servers at 3 AM? Keep the approve button in your pocket! VIGIL turns M5Stack Cardputer ADV into your pocket ARTEX risk commander — just 240×135 pixels, running smoothly on ESP32-S3FN8 with no PSRAM.
+
+✨ What it does:
+✅ APPROVALS: OK allow · DEL deny · double-tap A within 1.6s = always allow
+📋 TASKS / DETAIL: live activity feed, P pause/resume · T turbo · E extend 10 min
+🔍 FINDINGS: TAB filters All/CR/HI/MD/LO, R requests a retest
+📡 RADAR: 78×78 arc coverage radar with stats on the right
+📶 Built-in WiFi scan + password entry (up to 20 APs), credentials saved to NVS
+🎮 Offline demo mode: set Host to demo, works with no network
+⚙️ Settings: brightness PWM, TLS verify, demo mode, reconnect, switch account
+
+⌨️ Keys: 1–6 pages; Fn + ; . , / = arrows; OK confirm; DEL deny/backspace; ESC back (hold = home)
+🧠 ESP-IDF v5.4.2 · LVGL 9.5 (trimmed) · 96KB memory pool · ~1.2MB firmware
+🔗 Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
+
+📌 Release Notes v1.0.0 (first release)
+• First native ESP-IDF v5.4.2 firmware for Cardputer ADV (ESP32-S3FN8, 240×135 ST7789V2, no PSRAM)
+• All-new 240×135 UI: 11 screens / 13 views (Splash, WiFi list/password, Login, Home, Tasks, Detail ×3 tabs, Approvals, Findings, Radar, Settings)
+• Full ARTEX client: approve/deny/always-allow; live task feed (P pause, T turbo, E extend 10 min); findings retest & severity filter; coverage radar
+• Works out of the box: built-in WiFi scan + password entry (saved in NVS); set host to "demo" for offline demo mode
+• Deep TCA8418 keyboard support: Fn-layer arrows, OK/DEL/ESC, 1–6 page keys and Detail shortcuts
+• Settings: brightness PWM, TLS verify toggle, demo mode, reconnect, switch account
+• Performance: trimmed LVGL 9.5 + 96KB pool, runs without PSRAM, ~87KB free heap, 71% app partition free
+• Verified: flashed over USB on real hardware, boot log clean (display / TCA8418 / ui ready)
+
+⚠️ Notes: if a panel batch is rotated/mirrored, flip LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y at the top of main.c and rebuild. Full interaction needs your ARTEX host and network.
+```
+
 ## 上传步骤
 
 1. M5Burner 右上角登录 M5Stack 社区账号。
