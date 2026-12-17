@@ -52,6 +52,40 @@ Your AI agent wants to touch prod at 3 AM? Approve or deny it from your pocket. 
 Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
 ```
 
+## 版本说明（Version Notes，追加到 Description 末尾或填到版本说明栏）
+
+中文：
+
+```
+📌 版本说明 v1.0.0（首发版）
+• 首个 Cardputer ADV 原生 ESP-IDF v5.4.2 固件（ESP32-S3FN8，240×135 ST7789V2，无 PSRAM）
+• 全新 240×135 界面：11 个界面 / 13 个视图（Splash、WiFi 列表/密码、Login、Home、Tasks、Detail 三标签、Approvals、Findings、Radar、Settings）
+• 完整 ARTEX 客户端：审批允许/拒绝/始终允许；任务详情实时 Feed（P 暂停、T Turbo、E 延长 10 分钟）；Findings 复测与分级筛选；覆盖率雷达
+• 开箱即用：首次启动自动 WiFi 扫网 + 密码输入（凭据与登录信息存 NVS）；Login 主机填 demo 即离线演示模式
+• TCA8418 键盘深度适配：Fn 层方向键、OK/DEL/ESC、1–6 分页与 Detail 快捷键
+• Settings：屏幕亮度 PWM、TLS 校验开关、演示模式、重新连接、切换账号
+• 性能：裁剪 LVGL 9.5 + 96KB 内存池，无 PSRAM 运行，空闲堆约 87KB，app 分区剩余 71%
+• 验证：真机 USB 烧录通过，启动日志正常（display / TCA8418 / ui ready）
+
+⚠️ 已知说明：不同批次屏幕如有方向/镜像差异，可在 main.c 顶部调整 LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y 后重编；完整交互依赖你的 ARTEX 主机与网络环境。
+```
+
+English:
+
+```
+📌 Release Notes v1.0.0 (first release)
+• First native ESP-IDF v5.4.2 firmware for Cardputer ADV (ESP32-S3FN8, 240×135 ST7789V2, no PSRAM)
+• All-new 240×135 UI: 11 screens / 13 views (Splash, WiFi list/password, Login, Home, Tasks, Detail ×3 tabs, Approvals, Findings, Radar, Settings)
+• Full ARTEX client: approve/deny/always-allow; live task feed (P pause, T turbo, E extend 10 min); findings retest & severity filter; coverage radar
+• Works out of the box: built-in WiFi scan + password entry (saved in NVS); set host to "demo" for offline demo mode
+• Deep TCA8418 keyboard support: Fn-layer arrows, OK/DEL/ESC, 1–6 page keys and Detail shortcuts
+• Settings: brightness PWM, TLS verify toggle, demo mode, reconnect, switch account
+• Performance: trimmed LVGL 9.5 + 96KB pool, runs without PSRAM, ~87KB free heap, 71% app partition free
+• Verified: flashed over USB on real hardware, boot log clean (display / TCA8418 / ui ready)
+
+⚠️ Notes: if a panel batch is rotated/mirrored, flip LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y at the top of main.c and rebuild. Full interaction needs your ARTEX host and network.
+```
+
 ## 上传步骤
 
 1. M5Burner 右上角登录 M5Stack 社区账号。
