@@ -124,7 +124,7 @@ esptool --chip esp32s3 merge_bin -o vigil-adv-full.bin \
 - ✅ ESP-IDF v5.4.2（target esp32s3）编译、链接通过，无警告阻断。
 - ✅ 合并镜像 2,472,144 字节，SHA-256 与 Release 资产一致。
 - ✅ v1.0.0 真机烧录通过（USB COM8，esptool 5.7.0 Hash 校验通过），启动日志正常：`display ready` → `TCA8418 ready` → `ui ready`。
-- 🔧 v1.0.1 修复真机反馈的「口口」方块字：重新编译烧录后验证。
+- ✅ v1.0.1 修复真机反馈的「口口」方块字，已于真机重新烧录（COM8，esptool 5.7.0，Hash 校验通过）。
 - ℹ️ 屏幕实际显示的朝向、键盘手感请以你手上的真机为准；如不对，按上面 👆 改宏重编。
 - ℹ️ 离线静态检查过 UI 渲染逻辑，真机完整交互（登录、审批、雷达）依赖你的主机与网络环境。
 
