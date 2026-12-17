@@ -1,0 +1,13 @@
+# ESP-IDF build outputs & local config
+/build/
+/sdkconfig
+/sdkconfig.old
+managed_components/
+
+# release staging (firmware + archives are published via GitHub Releases)
+/release/
+/shots/
+/ref/
+__pycache__/
+*.pyc
+*.o
