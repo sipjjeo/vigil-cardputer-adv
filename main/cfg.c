@@ -19,6 +19,7 @@ static void nvs_gets(nvs_handle_t h, const char *k, char *dst, size_t n, const c
 void cfg_load(void) {
     nvs_handle_t h;
     memset(&g_cfg, 0, sizeof g_cfg);
+    g_cfg.font_size = 1;   /* default: normal */
     if (nvs_open("vigil", NVS_READONLY, &h) != ESP_OK) { cfg_set_default_host(); return; }
     nvs_gets(h, "host", g_cfg.host, sizeof g_cfg.host, "");
     nvs_gets(h, "user", g_cfg.user, sizeof g_cfg.user, "");
@@ -32,6 +33,8 @@ void cfg_load(void) {
     uint8_t dm = 0;
     nvs_get_u8(h, "demo", &dm);
     g_cfg.demo = dm ? 1 : 0;
+    uint8_t fs = 1;
+    if (nvs_get_u8(h, "fsize", &fs) == ESP_OK && fs <= 2) g_cfg.font_size = fs;
     nvs_close(h);
     cfg_set_default_host();
 }
@@ -45,6 +48,7 @@ void cfg_save(void) {
     nvs_set_u8(h, "insec", (uint8_t)g_cfg.insecure);
     nvs_set_u8(h, "hc", (uint8_t)g_cfg.have_creds);
     nvs_set_u8(h, "demo", (uint8_t)g_cfg.demo);
+    nvs_set_u8(h, "fsize", (uint8_t)(g_cfg.font_size < 0 ? 0 : (g_cfg.font_size > 2 ? 2 : g_cfg.font_size)));
     nvs_commit(h);
     nvs_close(h);
 }

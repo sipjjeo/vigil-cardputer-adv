@@ -5,10 +5,10 @@
 | 字段 | 填什么 |
 |---|---|
 | **Name** | `VIGIL` |
-| **Version** | `1.0.1` |
+| **Version** | `1.0.2` |
 | **Device Type** | `CARDPUTER-ADV`（Cardputer ADV；如列表无此项则选 Cardputer） |
 | **Github** | `https://github.com/sipjjeo/vigil-cardputer-adv` |
-| **FirmWare** | `vigil-adv-v1.0.1-full.bin`（合并镜像，bootloader@0x0 + 分区表@0x8000 + app@0x10000，2,472,144 字节，SHA-256 `8d8f6f0e9fd3359bc5c9eb1920b71cd7a9b0620ae0f3a6004cbea263bf8a2b38`） |
+| **FirmWare** | `vigil-adv-v1.0.2-full.bin`（合并镜像，bootloader@0x0 + 分区表@0x8000 + app@0x10000，3,412,000 字节，SHA-256 `62fe407dd347db4c29322d9fd375a02f935400abb1b66eedc9384332da814a6b`） |
 | **Cover** | `assets/m5burner-cover.png`（1280×960 PNG） |
 
 ## Description（中文，直接粘贴）
@@ -20,36 +20,40 @@
 
 ✨ 能干啥：
 ✅ APPROVALS 审批：OK 允许 · DEL 拒绝 · A 连按两次 1.6 秒内 = 始终允许
-📋 TASKS / DETAIL：实时活动 Feed，P 暂停继续 · T Turbo 加速 · E 延长 10 分钟
+📋 TASKS / DETAIL：实时活动 Feed（单行省略不叠字），P 暂停继续 · T Turbo 加速 · E 延长 10 分钟
 🔍 FINDINGS：TAB 筛 All/CR/HI/MD/LO，R 一键请求复测
 📡 RADAR：78×78 圆弧覆盖率雷达，右侧一屏统计
 📶 自带 WiFi 扫网 + 密码输入（最多 20 个 AP），凭据存 NVS
 🎮 离线演示模式：Host 填 demo，断网也能玩
-⚙️ Settings：亮度 PWM、TLS 校验、演示模式、重新连接、切换账号
+🔤 字体大小三档：设置 → 字体大小，小 11px / 标准 12px（设计稿 1:1）/ 大 14px，掉电保存
+⚙️ Settings：亮度 PWM、字体大小、TLS 校验、演示模式、重新连接、切换账号
 
-⌨️ 键位：1–6 切主屏；Fn + ; . , / = 方向键；OK 确认；DEL 拒绝/退格；ESC 返回（长按回首页）。
-🧠 ESP-IDF v5.4.2 · LVGL 9.5（裁剪）· 96KB 内存池 · 约 1.2MB 固件
+⌨️ 键位：1–6 切主屏；方向键直接按 ; . , / = ↑ ↓ ← →（文本输入时 Fn + 同键）；` 直接 ESC；OK 确认；DEL 拒绝/退格。
+🧠 ESP-IDF v5.4.2 · LVGL 9.5（裁剪）· 96KB 内存池 · 约 3.3MB 固件
 
 🔗 源码与更新：https://github.com/sipjjeo/vigil-cardputer-adv
 ```
 
-## Description（英文备用，直接粘贴）
+## Description（英文，直接粘贴）
 
 ```
-🛡️👁️ VIGIL — ARTEX pocket command console for M5Stack Cardputer ADV
+🛡️👁️ VIGIL — ARTEX Pocket Command Console for M5Stack Cardputer ADV
 
-Your AI agent wants to touch prod at 3 AM? Approve or deny it from your pocket. VIGIL turns Cardputer ADV (ESP32-S3FN8, 240×135, no PSRAM) into a tiny ARTEX control deck on ESP-IDF v5.4.2 + LVGL 9.5.
+🚨 AI about to touch your servers at 3 AM? Keep the approve button in your pocket! VIGIL turns M5Stack Cardputer ADV (ESP32-S3FN8, 240×135, no PSRAM) into a pocket ARTEX risk console on ESP-IDF v5.4.2 + LVGL 9.5.
 
-• Approvals: OK allow · DEL deny · A×2 (1.6s) always allow
-• Tasks / Detail: P pause · T turbo · E extend 10 min
-• Findings: TAB severity filter · R retest
-• Radar: 78×78 arc coverage radar
-• Built-in WiFi scan + password entry (saved to NVS)
-• Demo mode: set host to "demo"
-• Settings: brightness, TLS verify, demo toggle, reconnect, switch account
-• Keys: 1–6 pages, Fn+; . , / = arrows, OK confirm, DEL deny/backspace, ESC back (hold to home)
+✨ What it does:
+✅ APPROVALS: OK allow · DEL deny · double-tap A within 1.6s = always allow
+📋 TASKS / DETAIL: live activity feed (single-line ellipsis, no overlapping text), P pause/resume · T turbo · E extend 10 min
+🔍 FINDINGS: TAB filters All/CR/HI/MD/LO, R requests a retest
+📡 RADAR: coverage arc radar with stats on the right
+📶 Built-in WiFi scan + password entry (up to 20 APs), credentials saved to NVS
+🎮 Offline demo mode: set Host to "demo", works with no network
+🔤 Three font sizes: Settings → Font size — Small 11px / Normal 12px (1:1 design baseline) / Large 14px, saved in NVS
+⚙️ Settings: brightness PWM, font size, TLS verify, demo mode, reconnect, switch account
 
-Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
+⌨️ Keys: 1–6 pages; arrow keys directly on ; . , / = ↑ ↓ ← → (Fn + same keys while typing text); ` = ESC; OK confirm; DEL deny/backspace.
+🧠 ESP-IDF v5.4.2 · LVGL 9.5 (trimmed) · 96KB memory pool · ~3.3MB firmware
+🔗 Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
 ```
 
 ## 版本说明（Version Notes，追加到 Description 末尾或填到版本说明栏）
@@ -57,69 +61,27 @@ Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
 中文：
 
 ```
-📌 版本说明 v1.0.1（修复版）
-• v1.0.1 修复：顶栏主机/状态文字改用中文字体，告别口口方块；活动 Feed 分隔符与命令文本改用中文可显示字体/符号；字体扩充至 GB2312 6763 汉字 + 全角标点，动态中文数据不再乱码
-• 首个 Cardputer ADV 原生 ESP-IDF v5.4.2 固件（ESP32-S3FN8，240×135 ST7789V2，无 PSRAM）
-• 全新 240×135 界面：11 个界面 / 13 个视图（Splash、WiFi 列表/密码、Login、Home、Tasks、Detail 三标签、Approvals、Findings、Radar、Settings）
-• 完整 ARTEX 客户端：审批允许/拒绝/始终允许；任务详情实时 Feed（P 暂停、T Turbo、E 延长 10 分钟）；Findings 复测与分级筛选；覆盖率雷达
-• 开箱即用：首次启动自动 WiFi 扫网 + 密码输入（凭据与登录信息存 NVS）；Login 主机填 demo 即离线演示模式
-• TCA8418 键盘深度适配：Fn 层方向键、OK/DEL/ESC、1–6 分页与 Detail 快捷键
-• Settings：屏幕亮度 PWM、TLS 校验开关、演示模式、重新连接、切换账号
-• 性能：裁剪 LVGL 9.5 + 96KB 内存池，无 PSRAM 运行，空闲堆约 87KB，app 分区剩余 42%
-• 验证：真机 USB 烧录通过，启动日志正常（display / TCA8418 / ui ready）
-
-⚠️ 已知说明：不同批次屏幕如有方向/镜像差异，可在 main.c 顶部调整 LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y 后重编；完整交互依赖你的 ARTEX 主机与网络环境。
+📌 版本说明 v1.0.2（UI 排版修复 + 字体大小设置 + 方向键直按）
+• 修复详情页「直播」Feed 文字折行互相重叠：单行标签固定 1 行高度并真正以 … 截断，审批命令框固定 2 行、超出省略，理由/摘要/任务名不再压到下一行
+• 新增「字体大小」设置（Settings 第 7 行，OK 循环切换并存入 NVS）：小 11px / 标准 12px（1:1 复原设计稿，默认）/ 大 14px（标题 16px）
+• 所有页面按字号自适应：顶栏、行高、列表可见行数、底栏提示都从字体行高推导；大字号下 WiFi/Tasks/Findings/控制列表自动滚动，雷达圆弧自动缩放
+• 方向键直按：非文本输入界面 ; , . / = ↑ ← ↓ →、` = ESC，不用再按 Fn；登录/WiFi 密码输入仍为字符，Fn 方向键照旧可用
+• 排版修复：雷达圆弧不再压标题、底栏提示不再被裁切/压到屏幕外、初始化页翻页点不再压提示文字、详情三标签改为设计稿全宽
+• 继承 v1.0.1：字体 GB2312 6763 汉字 + 全角标点 + UI 符号，动态中文数据不再乱码/口口
+• 验证：主机端模拟器三档字号 × 11 视图全部渲染检查；真机 COM8 烧录 Hash 校验通过，连 ARTEX 192.168.2.50:8787 全部接口返回 200，无崩溃
 ```
 
 English:
 
 ```
-📌 Release Notes v1.0.1 (bug-fix release)
-• v1.0.1 fixes: top-bar host/status text now uses the CJK font (no more tofu boxes); activity feed separator and command text use CJK-safe glyphs; fonts expanded to full GB2312 (6763 hanzi) + full-width punctuation so dynamic Chinese data renders cleanly
-• First native ESP-IDF v5.4.2 firmware for Cardputer ADV (ESP32-S3FN8, 240×135 ST7789V2, no PSRAM)
-• All-new 240×135 UI: 11 screens / 13 views (Splash, WiFi list/password, Login, Home, Tasks, Detail ×3 tabs, Approvals, Findings, Radar, Settings)
-• Full ARTEX client: approve/deny/always-allow; live task feed (P pause, T turbo, E extend 10 min); findings retest & severity filter; coverage radar
-• Works out of the box: built-in WiFi scan + password entry (saved in NVS); set host to "demo" for offline demo mode
-• Deep TCA8418 keyboard support: Fn-layer arrows, OK/DEL/ESC, 1–6 page keys and Detail shortcuts
-• Settings: brightness PWM, TLS verify toggle, demo mode, reconnect, switch account
-• Performance: trimmed LVGL 9.5 + 96KB pool, runs without PSRAM, ~87KB free heap, 42% app partition free
-• Verified: flashed over USB on real hardware, boot log clean (display / TCA8418 / ui ready)
-
-⚠️ Notes: if a panel batch is rotated/mirrored, flip LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y at the top of main.c and rebuild. Full interaction needs your ARTEX host and network.
-```
-
-## Description（英文完整版，含版本说明 — 直接粘贴）
-
-```
-🛡️👁️ VIGIL — ARTEX Pocket Command Console for Cardputer ADV
-
-🚨 AI about to touch your servers at 3 AM? Keep the approve button in your pocket! VIGIL turns M5Stack Cardputer ADV into your pocket ARTEX risk commander — just 240×135 pixels, running smoothly on ESP32-S3FN8 with no PSRAM.
-
-✨ What it does:
-✅ APPROVALS: OK allow · DEL deny · double-tap A within 1.6s = always allow
-📋 TASKS / DETAIL: live activity feed, P pause/resume · T turbo · E extend 10 min
-🔍 FINDINGS: TAB filters All/CR/HI/MD/LO, R requests a retest
-📡 RADAR: 78×78 arc coverage radar with stats on the right
-📶 Built-in WiFi scan + password entry (up to 20 APs), credentials saved to NVS
-🎮 Offline demo mode: set Host to demo, works with no network
-⚙️ Settings: brightness PWM, TLS verify, demo mode, reconnect, switch account
-
-⌨️ Keys: 1–6 pages; Fn + ; . , / = arrows; OK confirm; DEL deny/backspace; ESC back (hold = home)
-🧠 ESP-IDF v5.4.2 · LVGL 9.5 (trimmed) · 96KB memory pool · ~1.2MB firmware
-🔗 Source & updates: https://github.com/sipjjeo/vigil-cardputer-adv
-
-📌 Release Notes v1.0.1 (bug-fix release)
-• v1.0.1 fixes: top-bar host/status text now uses the CJK font (no more tofu boxes); activity feed separator and command text use CJK-safe glyphs; fonts expanded to full GB2312 (6763 hanzi) + full-width punctuation so dynamic Chinese data renders cleanly
-• First native ESP-IDF v5.4.2 firmware for Cardputer ADV (ESP32-S3FN8, 240×135 ST7789V2, no PSRAM)
-• All-new 240×135 UI: 11 screens / 13 views (Splash, WiFi list/password, Login, Home, Tasks, Detail ×3 tabs, Approvals, Findings, Radar, Settings)
-• Full ARTEX client: approve/deny/always-allow; live task feed (P pause, T turbo, E extend 10 min); findings retest & severity filter; coverage radar
-• Works out of the box: built-in WiFi scan + password entry (saved in NVS); set host to "demo" for offline demo mode
-• Deep TCA8418 keyboard support: Fn-layer arrows, OK/DEL/ESC, 1–6 page keys and Detail shortcuts
-• Settings: brightness PWM, TLS verify toggle, demo mode, reconnect, switch account
-• Performance: trimmed LVGL 9.5 + 96KB pool, runs without PSRAM, ~87KB free heap, 42% app partition free
-• Verified: flashed over USB on real hardware, boot log clean (display / TCA8418 / ui ready)
-
-⚠️ Notes: if a panel batch is rotated/mirrored, flip LCD_SWAP_XY / LCD_MIRROR_X / LCD_MIRROR_Y / LCD_GAP_X / LCD_GAP_Y at the top of main.c and rebuild. Full interaction needs your ARTEX host and network.
+📌 Release Notes v1.0.2 (UI layout fixes + font size setting + direct arrow keys)
+• Fixed overlapping text in Detail → Live feed: single-line labels are pinned to one line height and truly truncated with "…"; the approval command box is a fixed 2-line box with ellipsis; reason/summary/task names can no longer spill into the next row
+• New "Font size" setting (Settings row 7, OK cycles, persisted in NVS): Small 11px / Normal 12px (1:1 design baseline, default) / Large 14px (titles 16px)
+• Every screen now adapts to the font size: top bar, row heights, visible list rows and bottom hints are derived from font line heights; WiFi/Tasks/Findings/Control lists scroll when fewer rows fit and the radar arc scales automatically
+• Direct arrow keys: outside text entry, ; , . / act as ↑ ↓ ← → and ` acts as ESC — no Fn needed; Login / WiFi password entry keeps characters and Fn arrows as before
+• Layout fixes: radar arc no longer overlaps the title, bottom hints are no longer clipped or drawn off-screen, pager dots no longer collide with hint text on setup screens, Detail tabs are full-width per the design
+• Inherits v1.0.1: GB2312 6763 hanzi + full-width punctuation + UI symbols in the font, dynamic Chinese data renders cleanly (no tofu boxes)
+• Verified: host simulator renders all 11 views at all 3 sizes; real hardware flash on COM8 with hash verification, ARTEX 192.168.2.50:8787 API calls all return 200, no crash
 ```
 
 ## 上传步骤

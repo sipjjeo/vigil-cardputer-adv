@@ -23,6 +23,7 @@ static void ev_handler(void *arg, esp_event_base_t base, int32_t id, void *data)
     if (base == WIFI_EVENT) {
         if (id == WIFI_EVENT_STA_START) {
         } else if (id == WIFI_EVENT_STA_DISCONNECTED) {
+            ESP_LOGW("vigil_wifi", "disconnected reason=%d", data ? ((wifi_event_sta_disconnected_t *)data)->reason : -1);
             if (s_st == WIFI_ST_CONNECTED) { s_fail = 0; s_st = WIFI_ST_CONNECTING; esp_wifi_connect(); }
             else if (s_st == WIFI_ST_CONNECTING) {
                 if (++s_fail >= 3) s_st = WIFI_ST_FAILED;

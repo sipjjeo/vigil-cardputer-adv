@@ -21,19 +21,19 @@
 
 | 文件 | 干嘛用的 | 烧哪儿 |
 |---|---|---|
-| ⭐ `vigil-adv-v1.0.1-full.bin` | **合并镜像**（bootloader + 分区表 + app），懒人直刷 | `0x0` |
-| `vigil-adv-v1.0.1-app.bin` | 只更新 app（保留现有 bootloader / 分区表） | `0x10000` |
+| ⭐ `vigil-adv-v1.0.2-full.bin` | **合并镜像**（bootloader + 分区表 + app），懒人直刷 | `0x0` |
+| `vigil-adv-v1.0.2-app.bin` | 只更新 app（保留现有 bootloader / 分区表） | `0x10000` |
 | `bootloader.bin` / `partition-table.bin` | 拆开刷时用 | `0x0` / `0x8000` |
 | `flash_args.txt` | 拆开刷的地址参数（dio / 80MHz / 8MB） | — |
 | `SHA256SUMS` | 校验和，刷前对一眼保平安 🧾 | — |
-| `vigil-cardputer-adv-1.0.1-src.tar.gz` | 完整源码包（含裁剪版 LVGL） | — |
+| `vigil-cardputer-adv-1.0.2-src.tar.gz` | 完整源码包（含裁剪版 LVGL） | — |
 
 下载地址：[Releases 最新版](https://github.com/sipjjeo/vigil-cardputer-adv/releases/latest) 🚀
 
 ### 🔥 一键烧录（推荐）
 
 ```bash
-esptool --chip esp32s3 -p <PORT> -b 460800 write_flash 0x0 vigil-adv-v1.0.1-full.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write_flash 0x0 vigil-adv-v1.0.2-full.bin
 ```
 
 Windows 举例：`-p COM8`；Linux 举例：`/dev/ttyACM0`。刷完板子自动重启，屏幕先亮 **VIGIL 启动页**，然后进 WiFi 列表。✨
@@ -43,31 +43,31 @@ Windows 举例：`-p COM8`；Linux 举例：`/dev/ttyACM0`。刷完板子自动�
 ```bash
 esptool --chip esp32s3 -p <PORT> -b 460800 write_flash \
   --flash_mode dio --flash_freq 80m --flash_size 8MB \
-  0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 vigil-adv-v1.0.1-app.bin
+  0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 vigil-adv-v1.0.2-app.bin
 ```
 
 ## 🎨 UI 长啥样？
 
 - 🖥️ 240×135 重设计稿（可点交互原型）：[VIGIL Cardputer ADV UI](https://4mpeb5pantx4h.doubao.link/app/app_17m5an2ce4b)
 - 🧱 布局：顶栏 16px（紫条 + VIGIL + host + 状态 LIVE/OFFLINE/DEMO/SETUP），底栏 16px（6 个分页点或 Approvals 三按钮）
-- 🗺️ 11 个界面 / 13 个视图：Splash · WiFi 列表 · WiFi 密码 · Login · Home（活跃任务卡 + 3 tile + 40 柱 pulse 柱状图）· Tasks · Detail（直播 / 发现 / 控制 3 标签）· Approvals · Findings · Radar（78×78 圆弧雷达）· Settings（9 行）
+- 🗺️ 11 个界面 / 13 个视图：Splash · WiFi 列表 · WiFi 密码 · Login · Home（活跃任务卡 + 3 tile + 40 柱 pulse 柱状图）· Tasks · Detail（直播 / 发现 / 控制 3 标签）· Approvals · Findings · Radar（78×78 圆弧雷达）· Settings（10 行，含「字体大小」）
 
 ## 🚀 首次开机
 
 1. 📶 **没配过 WiFi** → 自动扫 AP 列表（最多 20 个）：方向键选，`OK` 连接，`R` 重新扫描；加密网络进入密码页（`Shift` 大写，`Fn` 层符号）。
 2. 🔐 **登录页**：Host 填 `https://你的-vigil-主机`，想离线把玩就填 `demo`（演示模式）；`TAB` 切字段，`OK` 下一步 / 提交，`ESC` 退回 WiFi 列表。
 3. 💾 登录信息和 WiFi 凭据存在 NVS（`vigil` 命名空间），下次自动登录。
-4. ⚙️ 设置里也能切到 **演示模式**（重启生效）、调屏幕亮度（LEDC PWM）、开关 `TLS 校验`、重新连接、切换账号。
+4. ⚙️ 设置里也能切到 **演示模式**（重启生效）、调屏幕亮度（LEDC PWM）、切换 **字体大小**（小 / 标准 / 大，存在 NVS，默认标准 12px = 设计稿 1:1）、开关 `TLS 校验`、重新连接、切换账号。
 
 ## ⌨️ 按键速查
 
 | 按键 | 作用 |
 |---|---|
 | `1`–`6` | 主界面切换：Home / Tasks / Approvals / Findings / Radar / Settings；Detail 里 `1`–`3` 切标签（直播 / 发现 / 控制） |
-| 方向键 | `Fn` + `;` = ↑ · `Fn` + `.` = ↓ · `Fn` + `,` = ← · `Fn` + `/` = → |
+| 方向键 | **直接按** `;` = ↑ · `.` = ↓ · `,` = ← · `/` = →（非文本输入界面无需 Fn；登录/密码输入时仍可用 `Fn` + 同键） |
 | `OK`（回车） | 进入 / 允许 / 确认 |
 | `DEL`（退格） | 拒绝（Approvals）/ 删除字符 |
-| `ESC`（`Fn` + `` ` ``） | 返回上一级；**长按** = 回首页 / 请求退出重启 |
+| `ESC`（直接按 `` ` ``，或 `Fn` + `` ` ``） | 返回上一级；**长按** = 回首页 / 请求退出重启 |
 | `A` ×2 | 1.6 秒内连按两次 = **始终允许** ⚠️ 手滑党慎用 |
 | `P` / `T` / `E` | Detail「直播」页快捷：暂停·继续 / Turbo 加速 / 延长 10 分钟 |
 | `R` | 刷新 / 复测（Findings 选中的条目） |
@@ -80,10 +80,10 @@ esptool --chip esp32s3 -p <PORT> -b 460800 write_flash \
 | 芯片 | ESP32-S3FN8，双核 240MHz，512KB SRAM，**无 PSRAM** |
 | Flash | 8MB（自定义分区：nvs 0x9000/0x6000 · phy_init 0xf000/0x1000 · factory 0x10000/0x3F0000） |
 | 屏幕 | 1.14" 240×135 ST7789V2，SPI2（CS 37 / MOSI 35 / SCLK 36 / DC 34 / RST 33 / BL 38 LEDC PWM），双 DMA 缓冲 16 行 |
-| 键盘 | TCA8418 I2C（SDA 8 / SCL 9，0x34），4×14 矩阵 56 键，`Fn` 层原生方向键 |
+| 键盘 | TCA8418 I2C（SDA 8 / SCL 9，0x34），4×14 矩阵 56 键，`;` `,` `.` `/` 直按方向键（文本输入时走 `Fn` 层） + `` ` `` 直按 ESC |
 | GUI | LVGL 9.5（裁剪到 arc / canvas / image / label 等实际用到的控件），内置内存池 96KB；空闲时 free heap ≈ 87KB |
-| 固件 | ESP-IDF v5.4.2 编译链接；app 2,406,608 字节，app 分区还剩 42% 🎉 |
-| 字体 | CJK12 / CJK14（GB2312 6763 汉字 + 全角标点 + UI 符号，各约 6800 字形）+ 完整 ASCII |
+| 固件 | ESP-IDF v5.4.2 编译链接；app 3,346,464 字节，app 分区 0x3F0000 还剩约 19% 🎉 |
+| 字体 | CJK11 / CJK12 / CJK14（4bpp）+ CJK16（2bpp）（GB2312 6763 汉字 + 全角标点 + UI 符号，各约 6800 字形）+ 完整 ASCII；三档字号：小 11/14 · 标准 12/14（1:1 设计稿）· 大 14/16 |
 
 ## 🛠️ 从源码构建
 
@@ -119,17 +119,27 @@ esptool --chip esp32s3 merge_bin -o vigil-adv-full.bin \
 
 文字镜像 → 翻 `LCD_MIRROR_X` / `LCD_MIRROR_Y`；长宽颠倒 → 翻 `LCD_SWAP_XY`；整体偏移 → 调 `LCD_GAP_X` / `LCD_GAP_Y`。
 
-## 🧪 验证情况（v1.0.1）
+## 🧪 验证情况（v1.0.2）
 
-- ✅ ESP-IDF v5.4.2（target esp32s3）编译、链接通过，无警告阻断。
-- ✅ 合并镜像 2,472,144 字节，SHA-256 与 Release 资产一致。
-- ✅ v1.0.0 真机烧录通过（USB COM8，esptool 5.7.0 Hash 校验通过），启动日志正常：`display ready` → `TCA8418 ready` → `ui ready`。
+- ✅ ESP-IDF v5.4.2（target esp32s3）编译、链接通过；app 3,346,464 字节（0x331020），分区剩余 0xBEFE0（19%）。
+- ✅ 合并镜像 3,412,000 字节，SHA-256 `62fe407dd347db4c29322d9fd375a02f935400abb1b66eedc9384332da814a6b`。
+- ✅ 主机端 UI 模拟器（真实 `ui.c` + LVGL 9.5 渲染 240×135）三档字号 × 11 个视图全部跑图检查：修复详情「直播」Feed 文字重叠、审批命令框溢出、雷达圆弧压标题、底栏提示被裁切/压到画布之外、初始化页翻页点压提示等排版问题。
+- ✅ v1.0.2 真机烧录通过（COM8，esptool 5.7.0，app 分区 0x10000，Hash 校验通过），串口日志确认 WiFi 连接 ARTEX 192.168.2.50:8787，所有接口返回 200，无 panic。
 - ✅ v1.0.1 修复真机反馈的「口口」方块字，已于真机重新烧录（COM8，esptool 5.7.0，Hash 校验通过）。
+- ✅ v1.0.0 真机烧录通过（USB COM8，esptool 5.7.0 Hash 校验通过），启动日志正常：`display ready` → `TCA8418 ready` → `ui ready`。
 - ℹ️ 屏幕实际显示的朝向、键盘手感请以你手上的真机为准；如不对，按上面 👆 改宏重编。
 - ℹ️ 离线静态检查过 UI 渲染逻辑，真机完整交互（登录、审批、雷达）依赖你的主机与网络环境。
 
 ## 🐛 更新日志
 
+- **v1.0.2（2026-12-20）** — UI 字体排版修复 + 字号设置 + 方向键直按：
+  - **修复详情页活动 Feed 折行重叠**：单行 label 固定为 1 行高度，超长文本真正以 `…` 单行截断（旧版 LVGL 会把 label 撑成多行，叠压后面的条目）；审批命令框改为固定 2 行盒子、超出省略；理由/任务名/风险行全部单行化；
+  - **新增字体大小设置**（Settings → 字体大小，`OK` 循环切换，存 NVS 键 `fsize`）：小（正文 11px / 标题 14px）、标准（12 / 14，还原 1:1 设计稿，默认）、大（14 / 16）；
+  - 所有页面坐标改为按字号从行高推导：顶栏/标题/列表行高/底栏提示高度自适应，大字号时 WiFi/Tasks/Findings/Control 列表自动减少可见行并滚动，审批页在大字号自动省略次要行，雷达圆弧随可用高度缩放；
+  - 布局 1:1 复原设计稿：Detail 三标签改为全宽（74/74/78），底栏翻页点改为「激活长条 + 小圆点」，仅主视图显示，避免压住提示文字；底栏提示文案在大字号自动使用短版，不再被裁切；
+  - 「TLS 校验」「风险分」等行说明文字与 `submitted → 已提交` 等状态中文化；登录页占位符改为 `http://host:port`；
+  - **ADV 方向键直按**：非文本输入界面下 `;` `,` `.` `/` 直接输出 ↑ ← ↓ →、`` ` `` 直接 ESC，不再需要同时按 `Fn`；登录/WiFi 密码输入仍保留字符与 `Fn` 方向键；
+  - 新增 `font_cjk11.c`（4bpp）与 `font_cjk16.c`（2bpp），固件体积 2.41MB → 3.35MB（分区仍余 19%）。
 - **v1.0.1（2026-12-18）** — 修复真机「口口」方块字：
   - 顶栏主机名 / 状态文字（`未配置`、`● SETUP` 等）改用中文字体 `CJK12`，不再使用仅含 ASCII 的 Montserrat；
   - 详情页活动 Feed 元信息分隔符 `·` 改为可显示的 `•`，非 ASCII 字段安全降级；
@@ -152,9 +162,9 @@ esptool --chip esp32s3 merge_bin -o vigil-adv-full.bin \
 │   ├── api.c / api.h       # ARTEX HTTP API 客户端（复用自 CardputerZero 版）
 │   ├── net.c / net.h       # esp_http_client + TLS（证书包 / 不安全跳过）
 │   ├── wifi.c / wifi.h     # STA 扫描 / 连接 / NVS 保存
-│   ├── cfg.c / cfg.h       # NVS 配置（host/user/token/insec/demo）
+│   ├── cfg.c / cfg.h       # NVS 配置（host/user/token/insec/demo/fsize：0=小 1=标准 2=大）
 │   ├── util.c / util.h     # 工具函数
-│   └── font_cjk12.c / font_cjk14.c
+│   └── font_cjk11.c / font_cjk12.c / font_cjk14.c / font_cjk16.c
 └── components/
     ├── lv_conf.h
     └── lvgl/               # 裁剪版 LVGL 9.5.0

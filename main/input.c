@@ -97,7 +97,10 @@ void input_inject(vkey_t k) {
     int n = (qt + 1) % 16;
     if (n != qh) { s_q[qt] = k; qt = n; }
 }
-void input_set_text_mode(int text_mode) { (void)text_mode; }
+static int s_text_mode;
+/* Text-entry views (login / wifi password) keep ';' ',' '.' '/' as characters.
+ * Everywhere else those keys act directly as arrow keys, no Fn layer needed. */
+void input_set_text_mode(int text_mode) { s_text_mode = text_mode ? 1 : 0; }
 
 /* raw key number (0-based n = k-1) -> logical row/col
  * TCA8418 numbers keys as k = 10*Tr + Tc + 1 (7x8 used = 56 keys); the logical
@@ -136,6 +139,11 @@ static void handle_event(uint8_t ev) {
         else return;
     } else {
         if (k->special) out.type = k->special;
+        else if (!s_text_mode && k->fn == VK_UP) out.type = VK_UP;
+        else if (!s_text_mode && k->fn == VK_DOWN) out.type = VK_DOWN;
+        else if (!s_text_mode && k->fn == VK_LEFT) out.type = VK_LEFT;
+        else if (!s_text_mode && k->fn == VK_RIGHT) out.type = VK_RIGHT;
+        else if (!s_text_mode && k->fn == VK_ESC) out.type = VK_ESC;
         else if (k->lower >= 0x20 && k->lower < 0x7f) { out.type = VK_CHAR; out.ch = (s_shift && k->upper) ? k->upper : k->lower; }
         else return;
     }

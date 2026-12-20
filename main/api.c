@@ -7,6 +7,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "esp_log.h"
 
 state_t g_st;
 
@@ -337,6 +338,8 @@ static void do_login(const char *user, const char *pass) {
     sb_adds(&body, "\"}");
     int status = 0;
     int rc = http_call("POST", "/api/auth/login", sb_str(&body), &resp, &status);
+    ESP_LOGI("vigil_api", "login user=%s rc=%d status=%d len=%u", user, rc, status, (unsigned)resp.len);
+    if (rc == 0 && status != 200) ESP_LOGW("vigil_api", "login err body: %.160s", sb_str(&resp));
     pthread_mutex_lock(&g_st.mu);
     if (rc == NET_ERR_NONE && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
@@ -737,7 +740,12 @@ void api_init(const char *token, const char *user) {
         return;
     }
     g_started = 1;
-    pthread_create(&g_worker, NULL, worker_main, NULL);
+    /* HTTP + JSON parsing needs more than the 3KB default pthread stack */
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 8192);
+    pthread_create(&g_worker, &attr, worker_main, NULL);
+    pthread_attr_destroy(&attr);
 }
 
 void api_shutdown(void) {

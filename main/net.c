@@ -7,6 +7,7 @@
 
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
+#include "esp_log.h"
 
 static char g_scheme[8] = "https";
 static char g_host[128] = "";
@@ -78,6 +79,7 @@ int net_request(const char *method, const char *path, const char *body, const ch
     char url[480];
     snprintf(url, sizeof url, "%s://%s:%d%s%s", g_scheme, g_host, g_port, g_prefix, path);
 
+    ESP_LOGI("vigil_net", "REQ %s %s", method, url);
     int is_https = !strcmp(g_scheme, "https");
     esp_http_client_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
@@ -138,6 +140,7 @@ int net_request(const char *method, const char *path, const char *body, const ch
     }
 
 done:
+    ESP_LOGI("vigil_net", "RSP %s %s rc=%d status=%d len=%u", method, path, rc, status ? *status : 0, (unsigned)resp->len);
     esp_http_client_close(c);
     esp_http_client_cleanup(c);
     return rc;

@@ -8,6 +8,7 @@ typedef struct {
     int insecure;
     int have_creds;
     int demo;
+    int font_size;   /* 0=small(11px) 1=normal(12px, default) 2=large(14px) */
 } cfg_t;
 extern cfg_t g_cfg;
 void cfg_load(void);
