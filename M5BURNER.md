@@ -5,10 +5,10 @@
 | 字段 | 填什么 |
 |---|---|
 | **Name** | `VIGIL` |
-| **Version** | `1.0.2` |
+| **Version** | `1.0.3` |
 | **Device Type** | `CARDPUTER-ADV`（Cardputer ADV；如列表无此项则选 Cardputer） |
 | **Github** | `https://github.com/sipjjeo/vigil-cardputer-adv` |
-| **FirmWare** | `vigil-adv-v1.0.2-full.bin`（合并镜像，bootloader@0x0 + 分区表@0x8000 + app@0x10000，3,412,000 字节，SHA-256 `62fe407dd347db4c29322d9fd375a02f935400abb1b66eedc9384332da814a6b`） |
+| **FirmWare** | `vigil-adv-v1.0.3-full.bin`（合并镜像，bootloader@0x0 + 分区表@0x8000 + app@0x10000，3,414,048 字节，SHA-256 `e5d3ec6ac09ec5718c2e126ac6ba43132274ea4714dc1e2fe55e8f93ef5831e0`） |
 | **Cover** | `assets/m5burner-cover.png`（1280×960 PNG） |
 
 ## Description（中文，直接粘贴）
@@ -61,6 +61,15 @@
 中文：
 
 ```
+📌 版本说明 v1.0.3（修复运行中崩溃重启 + WiFi 自动重连加固）
+• 修复使用中「断链、自动回到正在连接 WiFi」：根因是解析 ARTEX 活动流 JSON 时堆内存耗尽触发 panic 重启，并非 WiFi 掉线
+• JSON 解析器重写为低内存 arena + 链表 + 零拷贝原地解码，解析失败不再崩溃，全接口增加 OOM 保护
+• 活动流单次拉取条数下调（首次 24 / 增量 20），降低内存峰值
+• WiFi 断线后 0.5s→10s 退避无限自动重连，20s 连接超时自动重试，启动即关闭省电模式
+• 启动页连接成功才进入主界面（最多 12 秒），重连期间不再被踢回 WiFi 设置页，可按 ESC/OK 手动进 WiFi 列表
+• 实测：真机 COM8 刷入后串口连续 150 秒无 panic、无重启，解析 5–7KB 活动流 40+ 次，空闲堆稳定 68–69KB
+• 继承 v1.0.2：UI 排版 1:1 复原、字体大小三档、ADV 方向键直按
+
 📌 版本说明 v1.0.2（UI 排版修复 + 字体大小设置 + 方向键直按）
 • 修复详情页「直播」Feed 文字折行互相重叠：单行标签固定 1 行高度并真正以 … 截断，审批命令框固定 2 行、超出省略，理由/摘要/任务名不再压到下一行
 • 新增「字体大小」设置（Settings 第 7 行，OK 循环切换并存入 NVS）：小 11px / 标准 12px（1:1 复原设计稿，默认）/ 大 14px（标题 16px）
@@ -74,6 +83,15 @@
 English:
 
 ```
+📌 Release Notes v1.0.3 (fix crash-restart while running + WiFi reconnect hardening)
+• Fixed "disconnect / back to connecting WiFi" during use: root cause was heap exhaustion while parsing the ARTEX activity JSON, causing a StoreProhibited panic and reboot — not a WiFi dropout
+• JSON parser rewritten as a low-memory arena + linked-list DOM with in-place zero-copy string decoding; parse failures no longer crash and all API handlers gained OOM guards
+• Activity fetch page size reduced (24 initial / 20 incremental) to lower peak heap use
+• WiFi reconnects forever with 0.5s→10s backoff after a drop, 20s connect timeout restarts the attempt, modem sleep disabled from boot
+• Splash screen now waits for a real connection (max 12s) and stays put during reconnects instead of jumping back to the WiFi page; ESC/OK opens the WiFi list manually
+• Verified: real card flashed on COM8, 150s serial capture with 0 panics / 0 resets, 40+ activity parses of 5–7KB, free heap steady at 68–69KB
+• Inherits v1.0.2: 1:1 UI layout, three font sizes, direct arrow keys on ADV
+
 📌 Release Notes v1.0.2 (UI layout fixes + font size setting + direct arrow keys)
 • Fixed overlapping text in Detail → Live feed: single-line labels are pinned to one line height and truly truncated with "…"; the approval command box is a fixed 2-line box with ellipsis; reason/summary/task names can no longer spill into the next row
 • New "Font size" setting (Settings row 7, OK cycles, persisted in NVS): Small 11px / Normal 12px (1:1 design baseline, default) / Large 14px (titles 16px)

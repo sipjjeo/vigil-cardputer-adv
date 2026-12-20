@@ -8,6 +8,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "esp_log.h"
+#include "esp_system.h"
 
 state_t g_st;
 
@@ -236,18 +237,18 @@ static void flatten_tool_input(const jv_t *ti, sb_t *b, size_t max) {
             return;
         }
     }
-    for (int i = 0; i < ti->n && b->len < max; i++) {
-        const jv_t *v = ti->items[i];
-        if (!v) continue;
+    for (const jv_t *v = jv_first(ti); v && b->len < max; v = jv_next(v)) {
+        const char *k = jv_key(v);
+        if (!k) continue;
         if (v->type == JV_STR) {
             if (b->len) sb_adds(b, " ");
-            sb_addf(b, "%s=%s", ti->keys[i], v->str);
+            sb_addf(b, "%s=%s", k, v->str);
         } else if (v->type == JV_NUM) {
             if (b->len) sb_adds(b, " ");
-            sb_addf(b, "%s=%g", ti->keys[i], v->num);
+            sb_addf(b, "%s=%g", k, v->num);
         }
     }
-    if (b->len > max) b->len = max, b->s[max] = 0;
+    if (b->len > max) { b->len = max; if (b->s) b->s[max] = 0; }
 }
 
 static void parse_pending(const jv_t *p, pending_t *dst) {
@@ -284,8 +285,8 @@ static void parse_finding(const jv_t *f, finding_t *dst) {
     str_copy(dst->severity, sizeof dst->severity, jv_str(f, "severity", "low"));
     str_copy(dst->status, sizeof dst->status, jv_str(f, "status", ""));
     const jv_t *assets = jv_get(f, "assets");
-    if (assets && assets->type == JV_ARR && assets->n > 0) {
-        const jv_t *a = assets->items[0];
+    if (assets && assets->type == JV_ARR && jv_len(assets) > 0) {
+        const jv_t *a = jv_at(assets, 0);
         const char *lbl = jv_str(a, "label", NULL);
         if (!lbl || !*lbl) lbl = jv_str(a, "value", NULL);
         if (lbl) str_copy(dst->target, sizeof dst->target, lbl);
@@ -352,7 +353,7 @@ static void do_login(const char *user, const char *pass) {
             note_ok();
         } else {
             g_login_state = -1;
-            str_copy(g_st.last_err_msg, sizeof g_st.last_err_msg, "登录响应无 token");
+            str_copy(g_st.last_err_msg, sizeof g_st.last_err_msg, j ? "登录响应无 token" : "登录响应解析失败");
         }
         jv_free(j);
     } else {
@@ -390,6 +391,7 @@ static void do_health(void) {
     int rc = call_json("GET", "/api/health", NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); g_st.health_ok = 0; note_err(status, "健康检查响应解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         pthread_mutex_lock(&g_st.mu);
         g_st.health_ok = jv_bool(j, "ok", 1);
         str_copy(g_st.version, sizeof g_st.version, jv_str(j, "version", ""));
@@ -413,6 +415,7 @@ static void do_tasks(void) {
     int rc = call_json("GET", "/api/tasks", NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "任务列表解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         const jv_t *arr = jv_get(j, "tasks");
         pthread_mutex_lock(&g_st.mu);
         g_st.ntasks = 0;
@@ -458,6 +461,7 @@ static void do_pending(void) {
     int rc = call_json("GET", "/api/intercept/pending", NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "审批队列解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         const jv_t *arr = jv_get(j, "pending");
         pthread_mutex_lock(&g_st.mu);
         g_st.npending = 0;
@@ -482,13 +486,20 @@ static void do_pending(void) {
 
 static void do_activity(const char *task_id, long long since) {
     char path[256];
-    if (since < 0) snprintf(path, sizeof path, "/api/exploration/activity?task=%s&limit=40", task_id);
-    else snprintf(path, sizeof path, "/api/exploration/activity?task=%s&since=%lld&limit=50", task_id, since);
+    if (since < 0) snprintf(path, sizeof path, "/api/exploration/activity?task=%s&limit=24", task_id);
+    else snprintf(path, sizeof path, "/api/exploration/activity?task=%s&since=%lld&limit=20", task_id, since);
     sb_t resp; sb_init(&resp);
     int status = 0;
     int rc = call_json("GET", path, NULL, &resp, &status);
     if (rc == 0 && status == 200) {
+        ESP_LOGI("vigil_api", "activity len=%u free_before=%u", (unsigned)resp.len, (unsigned)esp_get_free_heap_size());
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) {
+            ESP_LOGW("vigil_api", "activity parse failed, free=%u", (unsigned)esp_get_free_heap_size());
+            pthread_mutex_lock(&g_st.mu); note_err(status, "活动流解析失败"); pthread_mutex_unlock(&g_st.mu);
+            sb_free(&resp);
+            return;
+        }
         const jv_t *items = jv_get(j, "items");
         int n = jv_len(items);
         pthread_mutex_lock(&g_st.mu);
@@ -516,6 +527,7 @@ static void do_activity(const char *task_id, long long since) {
         }
         pthread_mutex_unlock(&g_st.mu);
         jv_free(j);
+        ESP_LOGI("vigil_api", "activity done, free_after=%u", (unsigned)esp_get_free_heap_size());
     } else if (rc == 0) {
         pthread_mutex_lock(&g_st.mu); note_err(status, "活动流获取失败"); pthread_mutex_unlock(&g_st.mu);
     }
@@ -531,6 +543,7 @@ static void do_findings(const char *task_id) {
     int rc = call_json("GET", path, NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "发现列表解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         const jv_t *arr = j;
         if (j && j->type == JV_OBJ) arr = jv_get(j, "items");
         if (!arr) arr = jv_get(j, "findings");
@@ -555,6 +568,7 @@ static void do_stats(void) {
     int rc = call_json("GET", "/api/exploration/findings/stats", NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "统计解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         pthread_mutex_lock(&g_st.mu);
         g_st.st_total = (int)jv_num(j, "total", 0);
         g_st.st_crit = (int)jv_num(j, "critical", 0);
@@ -578,6 +592,7 @@ static void do_coverage(const char *task_id) {
     int rc = call_json("GET", path, NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "覆盖率解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         pthread_mutex_lock(&g_st.mu);
         if (!strcmp(g_focus, task_id)) {
             g_st.cov_enabled = jv_bool(j, "enabled", 0);
@@ -604,6 +619,7 @@ static void do_posture(void) {
     int rc = call_json("GET", "/api/target-gate/posture", NULL, &resp, &status);
     if (rc == 0 && status == 200) {
         jv_t *j = jv_parse(sb_str(&resp));
+        if (!j) { pthread_mutex_lock(&g_st.mu); note_err(status, "状态解析失败"); pthread_mutex_unlock(&g_st.mu); sb_free(&resp); return; }
         pthread_mutex_lock(&g_st.mu);
         g_st.posture_ungated = (int)jv_num(j, "ungated_unfinished_tasks", 0);
         g_st.posture_loaded = 1;

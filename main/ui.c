@@ -508,7 +508,7 @@ static void build_splash(lv_obj_t *p) {
     if (api_is_demo()) { st = "演示模式"; sc = C_AMBER; }
     else if (!wifi_has_cfg()) { st = "未配置 WiFi"; sc = C_BLUE; }
     else if (ws == WIFI_ST_CONNECTED) { st = "WiFi 已连接"; sc = C_GREEN; }
-    else if (ws == WIFI_ST_FAILED) { st = "WiFi 连接失败"; sc = C_RED; }
+    else if (ws == WIFI_ST_FAILED) { st = "WiFi 重连中…"; sc = C_AMBER; }
     else { st = "正在连接 WiFi…"; sc = C_AMBER; }
     int sty = sy + g_th.lh + 6;
     mkcenter(p, 0, sty, SCR_W, g_th.body, sc, st);
@@ -1276,7 +1276,12 @@ void ui_key(const vkey_t *k) {
     if (g_view == V_LOGIN) { login_key(k); return; }
     if (g_view == V_WIFI) { wifi_key(k); return; }
     if (g_view == V_WIFIPASS) { wifi_pass_key(k); return; }
-    if (g_view == V_SPLASH) return;
+    if (g_view == V_SPLASH) {
+        if (k->type == VK_ESC || k->type == VK_ENTER) {
+            if (!api_is_demo()) { prefill_login(); set_view(V_WIFI); }
+        }
+        return;
+    }
 
     if (k->type == VK_ESC_LONG) {
         if (g_view != V_HOME) set_view(V_HOME);
@@ -1523,16 +1528,19 @@ void ui_pump(void) {
         if (now >= s_last_demo + 1000) { s_last_demo = now; api_demo_tick(); }
     }
 
-    /* splash flow */
+    /* splash flow: stay on the splash screen until WiFi is up; only go to the
+     * WiFi picker when there is no config, or after 12s without a connection
+     * (background reconnect keeps running after that). */
     if (g_view == V_SPLASH) {
         if (!s_splash_ms) s_splash_ms = now;
-        if (now - s_splash_ms > 900) {
+        unsigned long long el = now - s_splash_ms;
+        if (el > 900) {
             if (api_is_demo()) {
                 set_view(V_HOME);
             } else {
                 int ws = wifi_state();
                 if (ws == WIFI_ST_CONNECTED) goto_home_or_login();
-                else if (ws == WIFI_ST_NOCFG || ws == WIFI_ST_FAILED) {
+                else if (ws == WIFI_ST_NOCFG || el > 12000) {
                     prefill_login();
                     set_view(V_WIFI);
                 }

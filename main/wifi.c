@@ -4,13 +4,22 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+/* State machine:
+ *  - NOCFG: no saved credentials
+ *  - CONNECTING: attempt in progress / waiting for a scheduled retry
+ *  - CONNECTED: got IP
+ *  - FAILED: several consecutive failures (UI hint only) - background retries
+ *    continue forever with a capped backoff, so WiFi always recovers. */
+
 static volatile int s_st = WIFI_ST_NOCFG;
 static volatile int s_fail = 0;
+static volatile int s_backoff_idx = 0;
 static char s_ssid[33];
 static char s_pass[65];
 static volatile int s_scan_running = 0, s_scan_done = 0;
@@ -18,23 +27,136 @@ static volatile int s_scan_running = 0, s_scan_done = 0;
 static wifi_ap_record_t s_ap[MAX_AP];
 static int s_nap = 0;
 
+static esp_timer_handle_t s_reconn = NULL;   /* backoff timer */
+static esp_timer_handle_t s_deadline = NULL; /* connect attempt timeout */
+static volatile int s_self_disc = 0;
+static volatile int64_t s_self_disc_ms = 0;
+
+static const int s_backoff_ms[] = { 500, 1000, 3000, 5000, 10000 };
+#define BACKOFF_N ((int)(sizeof s_backoff_ms / sizeof s_backoff_ms[0]))
+#define CONNECT_TIMEOUT_US (20 * 1000 * 1000LL)
+
+static int64_t mono_ms(void) { return esp_timer_get_time() / 1000; }
+
+static void timer_stop(esp_timer_handle_t t) {
+    if (t) esp_timer_stop(t); /* ignore "not running" error */
+}
+
+static int is_self_disc(int reason) {
+    (void)reason;
+    if (s_self_disc && (mono_ms() - s_self_disc_ms) < 2000) {
+        s_self_disc = 0;
+        return 1;
+    }
+    s_self_disc = 0;
+    return 0;
+}
+
+static void mark_self_disc(void) {
+    s_self_disc = 1;
+    s_self_disc_ms = mono_ms();
+}
+
+static void schedule_reconn(void) {
+    if (!s_reconn || !s_ssid[0]) return;
+    int idx = s_backoff_idx;
+    if (idx < 0) idx = 0;
+    if (idx >= BACKOFF_N) idx = BACKOFF_N - 1;
+    timer_stop(s_reconn);
+    esp_err_t e = esp_timer_start_once(s_reconn, (uint64_t)s_backoff_ms[idx] * 1000ULL);
+    ESP_LOGI("vigil_wifi", "reconnect scheduled in %d ms (err=%d)", s_backoff_ms[idx], e);
+}
+
+static void start_deadline(void) {
+    if (!s_deadline) return;
+    timer_stop(s_deadline);
+    esp_timer_start_once(s_deadline, CONNECT_TIMEOUT_US);
+}
+
+static void bump_fail(void) {
+    s_fail++;
+    if (s_fail >= 3) s_st = WIFI_ST_FAILED;
+    else s_st = WIFI_ST_CONNECTING;
+    if (s_backoff_idx < BACKOFF_N - 1) s_backoff_idx++;
+}
+
+static void reconn_cb(void *arg) {
+    (void)arg;
+    if (!s_ssid[0] || s_st == WIFI_ST_CONNECTED) return;
+    if (s_st != WIFI_ST_FAILED) s_st = WIFI_ST_CONNECTING;
+    ESP_LOGI("vigil_wifi", "retry connect (fail=%d)", s_fail);
+    esp_err_t e = esp_wifi_connect();
+    if (e != ESP_OK) {
+        ESP_LOGW("vigil_wifi", "esp_wifi_connect -> %d", e);
+        bump_fail();
+        schedule_reconn();
+    } else {
+        start_deadline();
+    }
+}
+
+static void deadline_cb(void *arg) {
+    (void)arg;
+    if (s_st == WIFI_ST_CONNECTED || !s_ssid[0]) return;
+    ESP_LOGW("vigil_wifi", "connect attempt timed out, restarting");
+    mark_self_disc();
+    esp_wifi_disconnect();
+    bump_fail();
+    schedule_reconn();
+}
+
 static void ev_handler(void *arg, esp_event_base_t base, int32_t id, void *data) {
     (void)arg;
     if (base == WIFI_EVENT) {
         if (id == WIFI_EVENT_STA_START) {
+            /* connect is initiated by wifi_init()/wifi_connect() */
         } else if (id == WIFI_EVENT_STA_DISCONNECTED) {
-            ESP_LOGW("vigil_wifi", "disconnected reason=%d", data ? ((wifi_event_sta_disconnected_t *)data)->reason : -1);
-            if (s_st == WIFI_ST_CONNECTED) { s_fail = 0; s_st = WIFI_ST_CONNECTING; esp_wifi_connect(); }
-            else if (s_st == WIFI_ST_CONNECTING) {
-                if (++s_fail >= 3) s_st = WIFI_ST_FAILED;
-                else esp_wifi_connect();
+            int reason = data ? ((wifi_event_sta_disconnected_t *)data)->reason : -1;
+            timer_stop(s_deadline);
+            if (is_self_disc(reason)) {
+                ESP_LOGI("vigil_wifi", "self disconnect ignored reason=%d", reason);
+                return;
             }
+            ESP_LOGW("vigil_wifi", "disconnected reason=%d fail=%d state=%d", reason, s_fail, (int)s_st);
+            if (!s_ssid[0]) { s_st = WIFI_ST_NOCFG; return; }
+            if (s_st == WIFI_ST_CONNECTED) {
+                /* link dropped after a working connection: fast retry first */
+                s_fail = 1;
+                s_backoff_idx = 0;
+                s_st = WIFI_ST_CONNECTING;
+            } else {
+                bump_fail();
+            }
+            schedule_reconn();
         }
-    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
-        s_st = WIFI_ST_CONNECTED;
-        esp_wifi_set_ps(WIFI_PS_NONE);
-        ESP_LOGI("vigil_wifi", "got ip");
+    } else if (base == IP_EVENT) {
+        if (id == IP_EVENT_STA_GOT_IP) {
+            const ip_event_got_ip_t *ev = (const ip_event_got_ip_t *)data;
+            s_st = WIFI_ST_CONNECTED;
+            s_fail = 0;
+            s_backoff_idx = 0;
+            timer_stop(s_deadline);
+            timer_stop(s_reconn);
+            esp_wifi_set_ps(WIFI_PS_NONE);
+            if (ev) ESP_LOGI("vigil_wifi", "got ip " IPSTR, IP2STR(&ev->ip_info.ip));
+            else ESP_LOGI("vigil_wifi", "got ip");
+        } else if (id == IP_EVENT_STA_LOST_IP) {
+            ESP_LOGW("vigil_wifi", "lost ip");
+        }
     }
+}
+
+static void fill_wc(wifi_config_t *wc, const char *ssid, const char *pass) {
+    memset(wc, 0, sizeof *wc);
+    strncpy((char *)wc->sta.ssid, ssid, 32);
+    strncpy((char *)wc->sta.password, pass ? pass : "", 64);
+    if (!pass || !*pass) wc->sta.threshold.authmode = WIFI_AUTH_OPEN;
+    else if (strlen(pass) < 8) wc->sta.threshold.authmode = WIFI_AUTH_WEP;
+    else wc->sta.threshold.authmode = WIFI_AUTH_WPA_PSK;
+    wc->sta.pmf_cfg.capable = true;
+    wc->sta.pmf_cfg.required = false;
+    wc->sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    wc->sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
 }
 
 void wifi_init(void) {
@@ -45,8 +167,18 @@ void wifi_init(void) {
     esp_wifi_init(&ic);
     esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, ev_handler, NULL, NULL);
     esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ev_handler, NULL, NULL);
+    esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_LOST_IP, ev_handler, NULL, NULL);
     esp_wifi_set_mode(WIFI_MODE_STA);
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
+
+    if (!s_reconn) {
+        esp_timer_create_args_t a = { .callback = reconn_cb, .name = "wifi_reconn" };
+        esp_timer_create(&a, &s_reconn);
+    }
+    if (!s_deadline) {
+        esp_timer_create_args_t a = { .callback = deadline_cb, .name = "wifi_deadline" };
+        esp_timer_create(&a, &s_deadline);
+    }
 
     /* load saved creds */
     nvs_handle_t h;
@@ -58,15 +190,16 @@ void wifi_init(void) {
         nvs_close(h);
     }
     esp_wifi_start();
+    esp_wifi_set_ps(WIFI_PS_NONE); /* disable modem sleep before first connect */
     if (s_ssid[0]) {
-        wifi_config_t wc; memset(&wc, 0, sizeof wc);
-        strcpy((char *)wc.sta.ssid, s_ssid);
-        strcpy((char *)wc.sta.password, s_pass);
-        wc.sta.threshold.authmode = (s_pass[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN);
-        if (s_pass[0] && strlen(s_pass) < 8) wc.sta.threshold.authmode = WIFI_AUTH_WEP;
+        wifi_config_t wc;
+        fill_wc(&wc, s_ssid, s_pass);
         esp_wifi_set_config(WIFI_IF_STA, &wc);
+        s_fail = 0;
+        s_backoff_idx = 0;
         s_st = WIFI_ST_CONNECTING;
         esp_wifi_connect();
+        start_deadline();
     } else {
         s_st = WIFI_ST_NOCFG;
     }
@@ -85,15 +218,18 @@ void wifi_connect(const char *ssid, const char *pass) {
         nvs_commit(h);
         nvs_close(h);
     }
-    wifi_config_t wc; memset(&wc, 0, sizeof wc);
-    strncpy((char *)wc.sta.ssid, s_ssid, 32);
-    strncpy((char *)wc.sta.password, s_pass, 64);
-    wc.sta.threshold.authmode = s_pass[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+    wifi_config_t wc;
+    fill_wc(&wc, s_ssid, s_pass);
+    timer_stop(s_reconn);
+    timer_stop(s_deadline);
     s_fail = 0;
+    s_backoff_idx = 0;
+    mark_self_disc();
     esp_wifi_disconnect();
     esp_wifi_set_config(WIFI_IF_STA, &wc);
     s_st = WIFI_ST_CONNECTING;
     esp_wifi_connect();
+    start_deadline();
 }
 
 int wifi_state(void) { return s_st; }

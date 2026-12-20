@@ -21,19 +21,19 @@
 
 | 文件 | 干嘛用的 | 烧哪儿 |
 |---|---|---|
-| ⭐ `vigil-adv-v1.0.2-full.bin` | **合并镜像**（bootloader + 分区表 + app），懒人直刷 | `0x0` |
-| `vigil-adv-v1.0.2-app.bin` | 只更新 app（保留现有 bootloader / 分区表） | `0x10000` |
+| ⭐ `vigil-adv-v1.0.3-full.bin` | **合并镜像**（bootloader + 分区表 + app），懒人直刷 | `0x0` |
+| `vigil-adv-v1.0.3-app.bin` | 只更新 app（保留现有 bootloader / 分区表） | `0x10000` |
 | `bootloader.bin` / `partition-table.bin` | 拆开刷时用 | `0x0` / `0x8000` |
 | `flash_args.txt` | 拆开刷的地址参数（dio / 80MHz / 8MB） | — |
 | `SHA256SUMS` | 校验和，刷前对一眼保平安 🧾 | — |
-| `vigil-cardputer-adv-1.0.2-src.tar.gz` | 完整源码包（含裁剪版 LVGL） | — |
+| `vigil-cardputer-adv-1.0.3-src.tar.gz` | 完整源码包（含裁剪版 LVGL） | — |
 
 下载地址：[Releases 最新版](https://github.com/sipjjeo/vigil-cardputer-adv/releases/latest) 🚀
 
 ### 🔥 一键烧录（推荐）
 
 ```bash
-esptool --chip esp32s3 -p <PORT> -b 460800 write_flash 0x0 vigil-adv-v1.0.2-full.bin
+esptool --chip esp32s3 -p <PORT> -b 460800 write_flash 0x0 vigil-adv-v1.0.3-full.bin
 ```
 
 Windows 举例：`-p COM8`；Linux 举例：`/dev/ttyACM0`。刷完板子自动重启，屏幕先亮 **VIGIL 启动页**，然后进 WiFi 列表。✨
@@ -43,7 +43,7 @@ Windows 举例：`-p COM8`；Linux 举例：`/dev/ttyACM0`。刷完板子自动�
 ```bash
 esptool --chip esp32s3 -p <PORT> -b 460800 write_flash \
   --flash_mode dio --flash_freq 80m --flash_size 8MB \
-  0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 vigil-adv-v1.0.2-app.bin
+  0x0 bootloader.bin 0x8000 partition-table.bin 0x10000 vigil-adv-v1.0.3-app.bin
 ```
 
 ## 🎨 UI 长啥样？
@@ -119,8 +119,12 @@ esptool --chip esp32s3 merge_bin -o vigil-adv-full.bin \
 
 文字镜像 → 翻 `LCD_MIRROR_X` / `LCD_MIRROR_Y`；长宽颠倒 → 翻 `LCD_SWAP_XY`；整体偏移 → 调 `LCD_GAP_X` / `LCD_GAP_Y`。
 
-## 🧪 验证情况（v1.0.2）
+## 🧪 验证情况（v1.0.3）
 
+- ✅ 修复使用中断链/自动回到「正在连接 WiFi…」的问题：根因是解析 ARTEX 活动流 JSON 时堆耗尽触发 StoreProhibited panic 重启（串口日志复现并符号化 backtrace）。JSON 解析器改为 arena + 链表零拷贝原地解码，OOM 全链路保护；WiFi 状态机增加退避无限重连与 20s 连接超时。
+- ✅ ESP-IDF v5.4.2（target esp32s3）编译、链接通过；app 3,348,512 字节（0x331820），分区剩余 0xBEAE0（19%），SHA-256 `758190a8ce643beb57cd6fc4499edf79faa6e38ca7c3f48315e32d0dfb8a797f`。
+- ✅ 合并镜像 3,414,048 字节（0x341820），SHA-256 `e5d3ec6ac09ec5718c2e126ac6ba43132274ea4714dc1e2fe55e8f93ef5831e0`。
+- ✅ 真机烧录通过（COM8，app 分区 0x10000，Hash 校验通过），串口连续抓包 150 秒：解析 5–7KB 活动流 40+ 次，0 次 panic / 0 次重启，每次解析后空闲堆稳定在 68–69KB，ARTEX 接口全部返回 200。
 - ✅ ESP-IDF v5.4.2（target esp32s3）编译、链接通过；app 3,346,464 字节（0x331020），分区剩余 0xBEFE0（19%）。
 - ✅ 合并镜像 3,412,000 字节，SHA-256 `62fe407dd347db4c29322d9fd375a02f935400abb1b66eedc9384332da814a6b`。
 - ✅ 主机端 UI 模拟器（真实 `ui.c` + LVGL 9.5 渲染 240×135）三档字号 × 11 个视图全部跑图检查：修复详情「直播」Feed 文字重叠、审批命令框溢出、雷达圆弧压标题、底栏提示被裁切/压到画布之外、初始化页翻页点压提示等排版问题。
@@ -132,6 +136,13 @@ esptool --chip esp32s3 merge_bin -o vigil-adv-full.bin \
 
 ## 🐛 更新日志
 
+- **v1.0.3（2026-12-20）** — 修复运行中崩溃重启（表面像「WiFi 断链回到重连页」）+ WiFi 自动重连加固：
+  - **根因**：`do_activity` 解析 40 条活动流 JSON（~11KB）时，旧 DOM 解析器每个节点/字符串单独 `calloc`，峰值 70–80KB 超出剩余堆（约 81KB），`sb_putc` 写空指针触发 `StoreProhibited` panic → 重启回到启动页；
+  - **JSON 解析器重写**：arena 分块分配 + 子节点兄弟链表 + 对象 key 去重 intern + 字符串原地解码（零拷贝），解析后整棵树一次性释放；worker 栈 8KB 下递归深度上限收紧为 24；
+  - **OOM 安全**：字符串构建器新增 `oom` 标志，分配失败时不再越界/写空指针；所有 `do_*` 接口对解析失败返回明确错误提示而不是崩溃；
+  - 活动流首次拉取 40 → 24 条、增量 50 → 20 条，降低单次内存峰值；串口日志新增活动流长度与解析前后空闲堆；
+  - **WiFi 状态机**：启动即关闭 modem sleep；`STA_DISCONNECTED` 后按 0.5/1/3/5/10 秒退避无限重连（不再 3 次失败后永久停住），20 秒连接超时自动重启尝试，忽略自身 `esp_wifi_disconnect` 触发的事件；配置支持全信道扫描、按信号排序、PMF capable、WPA_PSK 阈值；
+  - **启动页**：连接成功才进入主界面（最多等 12 秒后跳 WiFi 列表，后台继续重连）；状态文案「WiFi 重连中…」；启动页可按 ESC/OK 直接进 WiFi 列表。
 - **v1.0.2（2026-12-20）** — UI 字体排版修复 + 字号设置 + 方向键直按：
   - **修复详情页活动 Feed 折行重叠**：单行 label 固定为 1 行高度，超长文本真正以 `…` 单行截断（旧版 LVGL 会把 label 撑成多行，叠压后面的条目）；审批命令框改为固定 2 行盒子、超出省略；理由/任务名/风险行全部单行化；
   - **新增字体大小设置**（Settings → 字体大小，`OK` 循环切换，存 NVS 键 `fsize`）：小（正文 11px / 标题 14px）、标准（12 / 14，还原 1:1 设计稿，默认）、大（14 / 16）；
